@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile and virtual chip bankroll.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "chipBalance": {
+          "type": "integer",
+          "description": "Current virtual chip bankroll."
+        },
+        "totalWon": {
+          "type": "integer",
+          "description": "Cumulative virtual chips won across hands and tournaments."
+        },
+        "handsPlayed": {
+          "type": "integer",
+          "description": "Total poker hands completed."
+        },
+        "handsWon": {
+          "type": "integer",
+          "description": "Total poker hands won."
+        },
+        "tournamentsWon": {
+          "type": "integer",
+          "description": "Total Sit & Go tournaments won."
+        },
+        "lastBonusDay": {
+          "type": "string",
+          "description": "Optional YYYY-MM-DD date of last daily chip reload."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "chipBalance",
+        "totalWon",
+        "handsPlayed",
+        "handsWon",
+        "tournamentsWon",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HandRecord": {
+      "title": "HandRecord",
+      "description": "Immutable provably fair audit record for a completed poker hand.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "tableName": {
+          "type": "string",
+          "description": "Poker table or tournament name."
+        },
+        "stakeLabel": {
+          "type": "string",
+          "description": "Blinds label for the hand."
+        },
+        "holeCards": {
+          "type": "string",
+          "description": "Player hole cards."
+        },
+        "communityCards": {
+          "type": "string",
+          "description": "Board community cards dealt."
+        },
+        "winningHand": {
+          "type": "string",
+          "description": "Evaluated winning hand rank or Folded."
+        },
+        "netDelta": {
+          "type": "integer",
+          "description": "Net virtual chip change for the player."
+        },
+        "potSize": {
+          "type": "integer",
+          "description": "Total pot size in virtual chips."
+        },
+        "seedCommitment": {
+          "type": "string",
+          "description": "Pre-deal SHA-256 commitment hex digest."
+        },
+        "revealedSeed": {
+          "type": "string",
+          "description": "Post-hand cryptographic salt revealed for verification."
+        },
+        "deckOrder": {
+          "type": "string",
+          "description": "Serialized dealt deck order string used to verify commitment."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["WIN", "LOSS", "SPLIT", "FOLD"],
+          "description": "Hand outcome for the player."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when hand concluded."
+        }
+      },
+      "required": [
+        "userId",
+        "tableName",
+        "stakeLabel",
+        "holeCards",
+        "communityCards",
+        "winningHand",
+        "netDelta",
+        "potSize",
+        "seedCommitment",
+        "revealedSeed",
+        "deckOrder",
+        "outcome",
+        "createdAt"
+      ]
+    },
+    "TournamentResult": {
+      "title": "TournamentResult",
+      "description": "Immutable Sit & Go tournament finish record and prize payout.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "tableName": {
+          "type": "string",
+          "description": "Tournament tier name."
+        },
+        "buyIn": {
+          "type": "integer",
+          "description": "Virtual chip buy-in."
+        },
+        "prizeWon": {
+          "type": "integer",
+          "description": "Virtual chip prize awarded."
+        },
+        "placement": {
+          "type": "integer",
+          "description": "Final placement (1 to 4)."
+        },
+        "playersCount": {
+          "type": "integer",
+          "description": "Number of entrants at table."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when tournament concluded."
+        }
+      },
+      "required": [
+        "userId",
+        "tableName",
+        "buyIn",
+        "prizeWon",
+        "placement",
+        "playersCount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated player profile and virtual chip bankroll."
+    },
+    "/users/{userId}/hand_records/{handId}": {
+      "schema": { "$ref": "#/entities/HandRecord" },
+      "description": "Provably fair poker hand audit log for the player."
+    },
+    "/users/{userId}/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/TournamentResult" },
+      "description": "Sit & Go tournament finish and prize payout history for the player."
+    }
+  }
+}

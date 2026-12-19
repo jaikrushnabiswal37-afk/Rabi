@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Royal Felt</string>
+    <string name="tagline_subtitle">Provably Fair Texas Hold\'em</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out_label">Sign Out</string>
+    <string name="nav_lobby">Lobby</string>
+    <string name="nav_fairness">Audit</string>
+    <string name="nav_profile">Club</string>
+    <string name="daily_bonus_label">Claim Daily 2,500 Chips</string>
+    <string name="daily_bonus_claimed">Daily Reload Claimed</string>
+    <string name="virtual_chips_notice">Virtual chips &amp; tournament prizes only. No real-money wagering or cash payouts.</string>
+</resources>

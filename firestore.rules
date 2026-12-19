@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.chipBalance is int && data.chipBalance >= 0 && data.chipBalance <= 100000000 &&
+             data.totalWon is int && data.totalWon >= 0 && data.totalWon <= 1000000000 &&
+             data.handsPlayed is int && data.handsPlayed >= 0 && data.handsPlayed <= 10000000 &&
+             data.handsWon is int && data.handsWon >= 0 && data.handsWon <= 10000000 &&
+             data.tournamentsWon is int && data.tournamentsWon >= 0 && data.tournamentsWon <= 1000000 &&
+             (!('lastBonusDay' in data) || (data.lastBonusDay is string && data.lastBonusDay.size() <= 20));
+    }
+
+    function isValidHandRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.tableName is string && data.tableName.size() >= 1 && data.tableName.size() <= 60 &&
+             data.stakeLabel is string && data.stakeLabel.size() >= 1 && data.stakeLabel.size() <= 30 &&
+             data.holeCards is string && data.holeCards.size() >= 2 && data.holeCards.size() <= 20 &&
+             data.communityCards is string && data.communityCards.size() <= 40 &&
+             data.winningHand is string && data.winningHand.size() >= 1 && data.winningHand.size() <= 40 &&
+             data.netDelta is int && data.netDelta >= -10000000 && data.netDelta <= 10000000 &&
+             data.potSize is int && data.potSize >= 0 && data.potSize <= 50000000 &&
+             data.seedCommitment is string && data.seedCommitment.size() == 64 && data.seedCommitment.matches('^[a-f0-9]+$') &&
+             data.revealedSeed is string && data.revealedSeed.size() >= 8 && data.revealedSeed.size() <= 128 &&
+             data.deckOrder is string && data.deckOrder.size() >= 4 && data.deckOrder.size() <= 256 &&
+             data.outcome in ['WIN', 'LOSS', 'SPLIT', 'FOLD'];
+    }
+
+    function isValidTournamentResult(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.tableName is string && data.tableName.size() >= 1 && data.tableName.size() <= 60 &&
+             data.buyIn is int && data.buyIn >= 0 && data.buyIn <= 10000000 &&
+             data.prizeWon is int && data.prizeWon >= 0 && data.prizeWon <= 50000000 &&
+             data.placement is int && data.placement >= 1 && data.placement <= 10 &&
+             data.playersCount is int && data.playersCount >= 2 && data.playersCount <= 10;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'chipBalance', 'totalWon',
+                         'handsPlayed', 'handsWon', 'tournamentsWon', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'chipBalance', 'totalWon',
+                         'handsPlayed', 'handsWon', 'tournamentsWon', 'lastBonusDay', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'chipBalance', 'totalWon',
+                         'handsPlayed', 'handsWon', 'tournamentsWon', 'lastBonusDay', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /hand_records/{handId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(handId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(handId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'tableName', 'stakeLabel', 'holeCards', 'communityCards',
+                           'winningHand', 'netDelta', 'potSize', 'seedCommitment',
+                           'revealedSeed', 'deckOrder', 'outcome', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'tableName', 'stakeLabel', 'holeCards', 'communityCards',
+                           'winningHand', 'netDelta', 'potSize', 'seedCommitment',
+                           'revealedSeed', 'deckOrder', 'outcome', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidHandRecord(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(handId);
+      }
+
+      match /tournaments/{tournamentId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(tournamentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(tournamentId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'tableName', 'buyIn', 'prizeWon',
+                           'placement', 'playersCount', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'tableName', 'buyIn', 'prizeWon',
+                           'placement', 'playersCount', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidTournamentResult(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(tournamentId);
+      }
+    }
+  }
+}
